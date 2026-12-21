@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель Управления Автошколой</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; }
+        .nav-link { text-decoration: none; background: #007bff; color: #fff; padding: 8px 15px; border-radius: 5px; font-size: 14px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: #f8f9fa; padding: 20px; border-radius: 8px; margin-top: 15px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        .form-group input, .form-group select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        .btn { background: #28a745; color: #fff; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 15px; grid-column: span 2; }
+        .btn:hover { background: #1e7e34; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; }
+        th { background: #343a40; color: #fff; }
+        .btn-del { background: #dc3545; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>⚙ Панель Управления Автошколой</h1>
+        <a href="index.html" class="nav-link">🚗 Перейти на сайт автошколы</a>
+    </div>
+
+    <h2>➕ Добавить новый курс и учебную группу</h2>
+    <div class="form-grid">
+        <div class="form-group">
+            <label>Название программы (категория):</label>
+            <input type="text" id="title" placeholder="Например: Категория B (Интенсив)">
+        </div>
+        <div class="form-group">
+            <label>Инструктор / Преподаватель:</label>
+            <input type="text" id="instructor" placeholder="Например: Сидоров П.М.">
+        </div>
+        <div class="form-group">
+            <label>Филиал / Автодром:</label>
+            <input type="text" id="branch" placeholder="Например: Филиал на Ленина">
+        </div>
+        <div class="form-group">
+            <label>Коробка передач (КПП):</label>
+            <select id="gearbox">
+                <option value="МКПП">МКПП (Механика)</option>
+                <option value="АКПП">АКПП (Автомат)</option>
+                <option value="МКПП / АКПП">МКПП / АКПП на выбор</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Стоимость обучения (₽):</label>
+            <input type="number" id="price" placeholder="35000">
+        </div>
+        <div class="form-group">
+            <label>Количество мест в группе:</label>
+            <input type="number" id="seats" value="10">
+        </div>
+        <button class="btn" onclick="addCourse()">Открыть набор и добавить курс</button>
+    </div>
+
+    <h2>📥 Поступающие заявки курсантов</h2>
+    <div id="orders-container">Загрузка заявок...</div>
+
+    <h2>🚘 Активные группы и свободные места</h2>
+    <div id="stock-container">Загрузка списка групп...</div>
+</div>
+
+<script>
+    let courses = JSON.parse(localStorage.getItem('driving_courses')) || [];
+    let orders = JSON.parse(localStorage.getItem('driving_orders')) || [];
+
+    function addCourse() {
+        const title = document.getElementById('title').value.trim();
+        const instructor = document.getElementById('instructor').value.trim();
+        const branch = document.getElementById('branch').value.trim();
+        const gearbox = document.getElementById('gearbox').value;
+        const price = Number(document.getElementById('price').value);
+        const seats = Number(document.getElementById('seats').value);
+
+        if (!title || !instructor || !branch || price <= 0 || seats <= 0) {
+            return alert('Заполните все поля корректно!');
+        }
+
+        courses.push({
+            id: Date.now(),
+            title,
+            instructor,
+            branch,
+            gearbox,
+            price,
+            seats
+        });
+
+        localStorage.setItem('driving_courses', JSON.stringify(courses));
+        alert('Новый курс добавлен и опубликован на сайте!');
+
+        document.getElementById('title').value = '';
+        document.getElementById('instructor').value = '';
+        document.getElementById('branch').value = '';
+        document.getElementById('price').value = '';
+        renderTables();
+    }
+
+    function deleteCourse(id) {
+        courses = courses.filter(c => c.id !== id);
+        localStorage.setItem('driving_courses', JSON.stringify(courses));
+        renderTables();
+    }
+
+    function renderTables() {
+        // Таблица заявок
+        const ordersEl = document.getElementById('orders-container');
+        if (orders.length === 0) {
+            ordersEl.innerHTML = '<p>Новых заявок от курсантов пока нет.</p>';
+        } else {
+            let html = `<table><tr><th>Дата</th><th>ФИО курсанта</th><th>Телефон</th><th>Выбранные курсы</th><th>Сумма</th></tr>`;
+            orders.forEach(o => {
+                html += `<tr><td>${o.date}</td><td>${o.clientName}</td><td>${o.clientPhone}</td><td>${o.programs}</td><td>${o.total} ₽</td></tr>`;
+            });
+            html += `</table>`;
+            ordersEl.innerHTML = html;
+        }
+
+        // Таблица свободных мест
+        const stockEl = document.getElementById('stock-container');
+        if (courses.length === 0) {
+            stockEl.innerHTML = '<p>Активных групп нет.</p>';
+        } else {
+            let html = `<table><tr><th>Программа</th><th>Инструктор</th><th>Филиал</th><th>КПП</th><th>Цена</th><th>Свободно мест</th><th>Действие</th></tr>`;
+            courses.forEach(c => {
+                html += `<tr>
+                    <td>${c.title}</td>
+                    <td>${c.instructor}</td>
+                    <td>${c.branch}</td>
+                    <td>${c.gearbox}</td>
+                    <td>${c.price} ₽</td>
+                    <td><strong>${c.seats}</strong></td>
+                    <td><button class="btn-del" onclick="deleteCourse(${c.id})">Удалить</button></td>
+                </tr>`;
+            });
+            html += `</table>`;
+            stockEl.innerHTML = html;
+        }
+    }
+
+    renderTables();
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Автошкола «Драйв» — Запись на обучение</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; }
+        .nav-link { text-decoration: none; background: #343a40; color: #fff; padding: 8px 15px; border-radius: 5px; font-size: 14px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; margin-top: 15px; }
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 15px; background: #fafafa; display: flex; flex-direction: column; justify-content: space-between; }
+        .card h3 { margin: 0 0 10px 0; color: #0056b3; }
+        .card p { margin: 4px 0; font-size: 14px; }
+        .btn { background: #007bff; color: #fff; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-size: 14px; margin-top: 10px; }
+        .btn:hover { background: #0056b3; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-danger { background: #dc3545; }
+        .btn-danger:hover { background: #a71d2a; }
+        .btn-success { background: #28a745; }
+        .btn-success:hover { background: #1e7e34; }
+        .cart-section { margin-top: 30px; padding: 20px; background: #eef4fb; border-radius: 8px; }
+        .cart-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #d0e1f5; }
+        .form-group { margin-bottom: 10px; }
+        .form-group input { width: 100%; max-width: 400px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🚗 Автошкола «Драйв»</h1>
+        <div>
+            <span>Выбрано программ: <strong id="cart-count">0</strong> шт.</span>
+            <a href="admin.html" class="nav-link" style="margin-left: 15px;">⚙ Панель Администратора</a>
+        </div>
+    </div>
+
+    <h2>🚦 Доступные программы обучения и услуги</h2>
+    <div id="catalog" class="grid">Загрузка каталога из базы данных...</div>
+
+    <div class="cart-section">
+        <h2>📋 Выбранные услуги (Заявка на обучение)</h2>
+        <div id="cart-items">Список пуст. Выберите курс обучения из каталога.</div>
+        <h3>Итого к оплате: <span id="total-price">0</span> ₽</h3>
+
+        <h3>Данные курсанта для записи</h3>
+        <div class="form-group">
+            <input type="text" id="client-name" placeholder="Введите ваше ФИО" required>
+        </div>
+        <div class="form-group">
+            <input type="tel" id="client-phone" placeholder="Контактный телефон (+7...)" required>
+        </div>
+        <button class="btn btn-success" onclick="submitOrder()">✅ Оформить заявку на обучение</button>
+        <button class="btn btn-danger" onclick="clearCart()">🗑 Очистить выбор</button>
+    </div>
+</div>
+
+<script>
+    // Начальные данные (если база еще пуста)
+    const defaultCourses = [
+        { id: 1, title: "Категория B (Полный курс)", instructor: "Иванов А.С.", branch: "Центральный филиал", gearbox: "МКПП", price: 35000, seats: 8 },
+        { id: 2, title: "Категория B (Комфорт)", instructor: "Петрова Е.В.", branch: "Автодром Северный", gearbox: "АКПП", price: 38000, seats: 5 },
+        { id: 3, title: "Категория A (Мотошкола)", instructor: "Смирнов Д.К.", branch: "Автодром Южный", gearbox: "МКПП", price: 22000, seats: 6 }
+    ];
+
+    let courses = JSON.parse(localStorage.getItem('driving_courses')) || defaultCourses;
+    if (!localStorage.getItem('driving_courses')) {
+        localStorage.setItem('driving_courses', JSON.stringify(courses));
+    }
+
+    let cart = [];
+
+    function renderCatalog() {
+        const catalogEl = document.getElementById('catalog');
+        catalogEl.innerHTML = '';
+        courses.forEach(course => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div>
+                    <h3>${course.title}</h3>
+                    <p><strong>Инструктор:</strong> ${course.instructor}</p>
+                    <p><strong>Филиал / Автодром:</strong> ${course.branch}</p>
+                    <p><strong>Тип КПП:</strong> ${course.gearbox}</p>
+                    <p><strong>Стоимость:</strong> ${course.price} ₽</p>
+                    <p><strong>Свободных мест:</strong> ${course.seats} шт.</p>
+                </div>
+                <button class="btn" onclick="addToCart(${course.id})" ${course.seats <= 0 ? 'disabled' : ''}>
+                    ${course.seats > 0 ? 'Выбрать курс' : 'Мест нет'}
+                </button>
+            `;
+            catalogEl.appendChild(card);
+        });
+    }
+
+    function addToCart(id) {
+        const course = courses.find(c => c.id === id);
+        if (course && course.seats > 0) {
+            cart.push(course);
+            renderCart();
+        }
+    }
+
+    function renderCart() {
+        const cartEl = document.getElementById('cart-items');
+        const countEl = document.getElementById('cart-count');
+        const totalEl = document.getElementById('total-price');
+
+        countEl.textContent = cart.length;
+        if (cart.length === 0) {
+            cartEl.innerHTML = 'Список пуст. Выберите курс обучения из каталога.';
+            totalEl.textContent = '0';
+            return;
+        }
+
+        cartEl.innerHTML = '';
+        let total = 0;
+        cart.forEach((item, index) => {
+            total += item.price;
+            cartEl.innerHTML += `
+                <div class="cart-item">
+                    <span>${item.title} (${item.gearbox}, ${item.branch})</span>
+                    <strong>${item.price} ₽</strong>
+                </div>
+            `;
+        });
+        totalEl.textContent = total;
+    }
+
+    function clearCart() {
+        cart = [];
+        renderCart();
+    }
+
+    function submitOrder() {
+        const name = document.getElementById('client-name').value.trim();
+        const phone = document.getElementById('client-phone').value.trim();
+
+        if (cart.length === 0) return alert('Сначала выберите хотя бы один курс!');
+        if (!name || !phone) return alert('Пожалуйста, заполните ФИО и телефон!');
+
+        // Уменьшаем количество свободных мест
+        cart.forEach(item => {
+            const dbCourse = courses.find(c => c.id === item.id);
+            if (dbCourse && dbCourse.seats > 0) dbCourse.seats -= 1;
+        });
+        localStorage.setItem('driving_courses', JSON.stringify(courses));
+
+        // Сохраняем заявку для администратора
+        const orders = JSON.parse(localStorage.getItem('driving_orders')) || [];
+        orders.push({
+            id: Date.now(),
+            date: new Date().toLocaleString(),
+            clientName: name,
+            clientPhone: phone,
+            programs: cart.map(c => c.title).join(', '),
+            total: cart.reduce((sum, item) => sum + item.price, 0)
+        });
+        localStorage.setItem('driving_orders', JSON.stringify(orders));
+
+        alert('Заявка успешно отправлена! Администратор свяжется с вами.');
+        document.getElementById('client-name').value = '';
+        document.getElementById('client-phone').value = '';
+        clearCart();
+        renderCatalog();
+    }
+
+    renderCatalog();
+</script>
+</body>
+</html>
